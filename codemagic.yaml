@@ -1,0 +1,20 @@
+workflows:
+  ios-release:
+    name: Text Utility Toolkit iOS
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.47.7
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.textutilitytoolkit.app
+    scripts:
+      - flutter pub get
+      - flutter analyze
+      - flutter test
+      - flutter build ios --config-only --release --no-codesign
+      - xcode-project use-profiles
+      - flutter build ipa --release --build-number="$BUILD_NUMBER" --export-options-plist="$HOME/export_options.plist"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/archive/*.xcarchive/dSYMs
