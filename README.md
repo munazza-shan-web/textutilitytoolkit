@@ -15,7 +15,7 @@ The Runner targets iOS 15 and later with bundle ID `com.textutilitytoolkit.app`.
 
 1. Confirm the legal effective dates below before distribution. Publish the privacy policy and support page.
 2. Register the identifier and create its App Store Connect record. Configure the matching App Store profile and distribution certificate in Codemagic's signing settings. Keep all signing files and keys outside this project.
-3. Run the `ios-release` workflow in `codemagic.yaml`. Use a build number higher than previous uploads. The workflow exports an IPA without uploading it.
+3. Run the `ios-release` workflow in `codemagic.yaml`. Use a build number higher than previous uploads. Before running, configure an App Store Connect integration named exactly `Text Utility Toolkit` in Codemagic Team settings with permission to upload builds. The workflow automatically uploads the signed IPA to App Store Connect and retains the artifact. It does not submit the build for beta review or App Review. Check the publishing log and confirm the build number appears in App Store Connect after Apple finishes processing.
 4. On macOS, open `ios/Runner.xcworkspace` and run the Runner tests. Check fresh launch, onboarding, text entry, paste, copy, email and sharing on iPhone and iPad. Verify the archive, privacy disclosures and screenshots before submission.
 
 ## Android
