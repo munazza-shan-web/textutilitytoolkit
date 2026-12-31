@@ -14,9 +14,12 @@ Offline-first Flutter Android and iOS text productivity app. Text transformation
 The Runner targets iOS 15 and later with bundle ID `com.textutilitytoolkit.app`. The local checks used Flutter 3.47.7. Run `flutter pub get`, `flutter analyze` and `flutter test` before building.
 
 1. Confirm the legal effective dates below before distribution. Publish the privacy policy and support page.
-2. Register the identifier and create its App Store Connect record. Configure the matching App Store profile and distribution certificate in Codemagic's signing settings. Keep all signing files and keys outside this project.
-3. Run the `ios-release` workflow in `codemagic.yaml`. Use a build number higher than previous uploads. Before running, configure an App Store Connect integration named exactly `Text Utility Toolkit` in Codemagic Team settings with permission to upload builds. The workflow automatically uploads the signed IPA to App Store Connect and retains the artifact. It does not submit the build for beta review or App Review. Check the publishing log and confirm the build number appears in App Store Connect after Apple finishes processing.
-4. On macOS, open `ios/Runner.xcworkspace` and run the Runner tests. Check fresh launch, onboarding, text entry, paste, copy, email and sharing on iPhone and iPad. Verify the archive, privacy disclosures and screenshots before submission.
+2. Register the explicit App ID `com.textutilitytoolkit.app` and create its App Store Connect record in the same Apple Developer team.
+3. In Codemagic Team settings, configure the Apple Developer Portal integration with a team API key named exactly `Text Utility Toolkit`. Use App Manager permissions with access to Certificates, Identifiers & Profiles.
+4. In Codemagic Environment variables, create group `toolkit_ios_signing` and make it available to this app. Add a secure multiline `CERTIFICATE_PRIVATE_KEY` containing the full PEM RSA private key for the Apple Distribution certificate. This differs from the API key (.p8). Reuse the matching key across builds. If creating a new certificate, generate a 2048-bit RSA private key securely outside the checkout and store it in the group. Keep all keys out of Git.
+5. Start a new `ios-release` build from the latest `main`. Check the logged commit and use a build number higher than earlier uploads. The CLI fetches or creates an App Store profile and matching certificate, then signs the IPA. If Apple's certificate quota is full, use an existing matching key or contact the team administrator. Do not revoke shared certificates.
+6. Verify the publishing log and the processed build in App Store Connect. Codemagic requests TestFlight beta review. Production App Review remains manual.
+7. On macOS, open `ios/Runner.xcworkspace` and run the Runner tests. Check fresh launch, onboarding, text entry, paste, copy, email and sharing on iPhone and iPad. Verify the archive, privacy disclosures and screenshots before submission.
 
 ## Android
 

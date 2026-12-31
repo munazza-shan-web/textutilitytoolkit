@@ -7,16 +7,33 @@ workflows:
     environment:
       flutter: 3.47.7
       xcode: latest
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.textutilitytoolkit.app
+      groups:
+        - toolkit_ios_signing
+      vars:
+        BUNDLE_ID: "com.textutilitytoolkit.app"
     scripts:
+      - name: Check signing prerequisites
+        script: |
+          set -eu
+          git log -1 --format="Building %H"
+          : "${CERTIFICATE_PRIVATE_KEY:?Set the secure distribution key in toolkit_ios_signing}"
       - flutter pub get
       - flutter analyze
       - flutter test
       - flutter build ios --config-only --release --no-codesign
-      - xcode-project use-profiles
-      - flutter build ipa --release --build-number="$BUILD_NUMBER" --export-options-plist="$HOME/export_options.plist"
+      - name: Fetch or create App Store signing files
+        script: |
+          set -eu
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+          test -s "$HOME/export_options.plist"
+      - name: Build signed IPA
+        script: |
+          set -eu
+          flutter build ipa --release --build-number="$BUILD_NUMBER" --export-options-plist="$HOME/export_options.plist"
+          ls build/ios/ipa/*.ipa
     artifacts:
       - build/ios/ipa/*.ipa
       - build/ios/archive/*.xcarchive/dSYMs
@@ -24,4 +41,4 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
-        submit_to_app_store: true
+        submit_to_app_store: false
