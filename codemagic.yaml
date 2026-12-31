@@ -16,7 +16,23 @@ workflows:
         script: |
           set -eu
           git log -1 --format="Building %H"
-          : "${CERTIFICATE_PRIVATE_KEY:?Set the secure distribution key in toolkit_ios_signing}"
+          set +x
+          if [ "${CERTIFICATE_PRIVATE_KEY+x}" != x ]; then
+            echo "CERTIFICATE_PRIVATE_KEY is unset. Check toolkit_ios_signing membership and this app's group access." >&2
+            exit 1
+          fi
+          if [ -z "$CERTIFICATE_PRIVATE_KEY" ]; then
+            echo "CERTIFICATE_PRIVATE_KEY is empty. Check the saved secret and any overriding build or app variable." >&2
+            exit 1
+          fi
+          # Read the PEM through stdin. Never log the key or pass it as an argument.
+          export CERTIFICATE_PRIVATE_KEY_PASSWORD="${CERTIFICATE_PRIVATE_KEY_PASSWORD:-}"
+          if ! printf '%s\n' "$CERTIFICATE_PRIVATE_KEY" |
+            openssl rsa -check -noout -passin env:CERTIFICATE_PRIVATE_KEY_PASSWORD >/dev/null 2>&1; then
+            echo "Cannot read the RSA distribution PEM. Check line breaks and CERTIFICATE_PRIVATE_KEY_PASSWORD for encrypted keys." >&2
+            exit 1
+          fi
+          echo "Distribution RSA key is readable."
       - flutter pub get
       - flutter analyze
       - flutter test
@@ -25,7 +41,8 @@ workflows:
         script: |
           set -eu
           keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create \
+            --certificate-key @env:CERTIFICATE_PRIVATE_KEY
           keychain add-certificates
           xcode-project use-profiles
           test -s "$HOME/export_options.plist"
